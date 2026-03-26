@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>FileSeeker</title>
+  <link rel="icon" type="image/x-icon" href="../assets/icon.ico">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Custom Title Bar -->
+  <div class="titlebar" id="titlebar">
+    <div class="titlebar-logo">
+      <img src="../assets/icon.png" class="titlebar-hamster" alt="FileSeeker">
+      <span>FileSeeker</span>
+    </div>
+    <div class="titlebar-controls">
+      <button class="tb-btn" id="btn-minimize" title="최소화">─</button>
+      <button class="tb-btn" id="btn-maximize" title="최대화">□</button>
+      <button class="tb-btn tb-close" id="btn-close" title="닫기">✕</button>
+    </div>
+  </div>
+
+  <div class="app-body">
+    <!-- Left Sidebar -->
+    <div class="sidebar" id="sidebar">
+
+      <!-- Drive Section -->
+      <div class="section">
+        <div class="section-label">드라이브</div>
+        <div class="drive-list" id="drive-list"></div>
+      </div>
+
+      <!-- Folder Section -->
+      <div class="section section-folders">
+        <div class="section-label">
+          <span>검색 폴더</span>
+        </div>
+        <div class="folder-btn-grid">
+          <button class="folder-quick-btn" id="btn-select-all-folders">
+            <span class="fqb-icon">☑</span> 전체 선택
+          </button>
+          <button class="folder-quick-btn" id="btn-deselect-all-folders">
+            <span class="fqb-icon">☐</span> 전체 해제
+          </button>
+          <button class="folder-quick-btn fqb-normal" id="btn-select-normal-folders">
+            <span class="fqb-icon">📁</span> 일반 선택
+          </button>
+          <button class="folder-quick-btn fqb-normal" id="btn-deselect-normal-folders">
+            <span class="fqb-icon">📂</span> 일반 해제
+          </button>
+        </div>
+        <div class="folder-list" id="folder-list">
+          <div class="placeholder-text">드라이브를 선택하세요</div>
+        </div>
+      </div>
+
+      <!-- Extensions Section -->
+      <div class="section">
+        <div class="section-label">
+          <span>파일 확장자</span>
+          <button class="link-btn" id="btn-ext-preset" title="프리셋">프리셋▾</button>
+        </div>
+        <div class="ext-tags" id="ext-tags"></div>
+        <div class="ext-add-row">
+          <input type="text" id="ext-input" class="mini-input" placeholder="확장자 추가 (예: log)" maxlength="10">
+          <button class="add-btn" id="btn-add-ext">+</button>
+        </div>
+        <!-- Preset dropdown -->
+        <div class="dropdown hidden" id="preset-dropdown">
+          <div class="dropdown-list" id="preset-list"></div>
+          <div class="dropdown-footer">
+            <button class="link-btn" id="btn-save-preset">현재 설정 저장</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Size Limit Section -->
+      <div class="section">
+        <div class="section-label">최대 파일 크기</div>
+        <div class="size-control">
+          <input type="range" id="size-slider" min="1" max="200" value="10" class="slider">
+          <div class="size-input-row">
+            <input type="number" id="size-input" class="mini-input size-num" value="10" min="1" max="9999">
+            <select id="size-unit" class="mini-select">
+              <option value="1">KB</option>
+              <option value="1024" selected>MB</option>
+            </select>
+          </div>
+          <div class="size-display" id="size-display">최대 10 MB</div>
+        </div>
+      </div>
+
+      <!-- Search History -->
+      <div class="section section-history">
+        <div class="section-label">최근 검색어</div>
+        <div class="history-list" id="history-list"></div>
+      </div>
+
+    </div><!-- /sidebar -->
+
+    <!-- Main Content -->
+    <div class="main-content">
+
+      <!-- Search Bar -->
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="keyword-input" class="keyword-input" placeholder="검색어를 입력하세요..." autocomplete="off" spellcheck="false">
+          <button class="clear-btn hidden" id="btn-clear-keyword" title="지우기">✕</button>
+        </div>
+        <div class="search-options">
+          <button class="opt-toggle" id="opt-case" title="대소문자 구분 (Aa)">
+            <span class="opt-icon">Aa</span>
+            <span class="opt-label">대소문자</span>
+          </button>
+          <button class="opt-toggle" id="opt-regex" title="정규식 검색 (.*)">
+            <span class="opt-icon">.*</span>
+            <span class="opt-label">정규식</span>
+          </button>
+        </div>
+        <button class="search-btn" id="btn-search">
+          <span id="btn-search-text">검색</span>
+        </button>
+      </div>
+
+      <!-- Status Bar -->
+      <div class="status-bar" id="status-bar">
+        <div class="status-left">
+          <span id="status-text">검색 대상 폴더를 선택하고 검색어를 입력하세요.</span>
+        </div>
+        <div class="status-right">
+          <button class="icon-btn hidden" id="btn-export-csv" title="CSV로 내보내기">📊 CSV</button>
+          <button class="icon-btn hidden" id="btn-export-txt" title="텍스트로 내보내기">📄 TXT</button>
+          <div class="sort-control hidden" id="sort-control">
+            정렬:
+            <select id="sort-select" class="mini-select">
+              <option value="hits-desc">히트 ↓</option>
+              <option value="hits-asc">히트 ↑</option>
+              <option value="size-desc">크기 ↓</option>
+              <option value="size-asc">크기 ↑</option>
+              <option value="name-asc">이름 ↑</option>
+              <option value="modified-desc">날짜 ↓</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-wrap hidden" id="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-info" id="progress-info">준비 중...</div>
+      </div>
+
+      <!-- Results + Preview Split -->
+      <div class="results-area">
+
+        <!-- Results List -->
+        <div class="results-panel">
+          <div class="results-header">
+            <span class="col-name">파일명</span>
+            <span class="col-hits">히트</span>
+            <span class="col-size">크기</span>
+            <span class="col-date">수정일</span>
+          </div>
+          <div class="results-list" id="results-list">
+            <div class="empty-state" id="empty-state">
+              <div class="empty-icon">🔍</div>
+              <div class="empty-title">검색 결과 없음</div>
+              <div class="empty-desc">좌측에서 검색 범위를 설정하고<br>검색어를 입력하세요.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Panel -->
+        <div class="preview-panel">
+          <div class="preview-header" id="preview-header">
+            <span class="preview-filename" id="preview-filename">파일 미리보기</span>
+            <div class="preview-actions">
+              <button class="icon-btn hidden" id="btn-open-file" title="파일 열기">열기</button>
+              <button class="icon-btn hidden" id="btn-show-explorer" title="탐색기에서 보기">탐색기</button>
+            </div>
+          </div>
+          <div class="match-nav hidden" id="match-nav">
+            <span id="match-count-text">매칭 위치</span>
+            <button class="nav-btn" id="btn-prev-match">▲</button>
+            <button class="nav-btn" id="btn-next-match">▼</button>
+          </div>
+          <div class="preview-content" id="preview-content">
+            <div class="empty-state">
+              <div class="empty-icon">📄</div>
+              <div class="empty-title">파일을 선택하면</div>
+              <div class="empty-desc">내용이 여기에 표시됩니다.</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /results-area -->
+    </div><!-- /main-content -->
+  </div><!-- /app-body -->
+
+  <!-- Context Menu -->
+  <div class="context-menu hidden" id="context-menu">
+    <div class="ctx-item" id="ctx-open">📂 파일 열기</div>
+    <div class="ctx-item" id="ctx-explorer">🗂 탐색기에서 보기</div>
+    <div class="ctx-divider"></div>
+    <div class="ctx-item" id="ctx-copy-path">📋 경로 복사</div>
+    <div class="ctx-item" id="ctx-copy-name">📋 파일명 복사</div>
+  </div>
+
+  <!-- Modal: Save Preset -->
+  <div class="modal-overlay hidden" id="modal-preset">
+    <div class="modal">
+      <div class="modal-title">프리셋 저장</div>
+      <div class="modal-body">
+        <label class="modal-label">프리셋 이름</label>
+        <input type="text" id="preset-name-input" class="modal-input" placeholder="예: SQL 작업" maxlength="30">
+      </div>
+      <div class="modal-footer">
+        <button class="modal-btn-cancel" id="btn-preset-cancel">취소</button>
+        <button class="modal-btn-ok" id="btn-preset-save">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
